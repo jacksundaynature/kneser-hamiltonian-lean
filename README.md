@@ -39,7 +39,9 @@ repository only formalizes it.
 | `single-file/oeis-a354568.R2.lean` | The reduction: target = H1 (n ≥ 2k+3) + H2 (odd graphs, k ≥ 3) + H3 (n = 2k+2). |
 | `single-file/oeis-a354568.R2.H1.lean`, `.H1.min.lean` | H1 as a step file for that reduction (readable and minified forms). |
 | `single-file/oeis-a354568.R2.H2.lean`, `.H3.lean` | Proofs of H2 (after Mütze–Nummenpalo–Walczak, arXiv:1711.01636) and H3 (case s = 2 of Johnson, Electron. J. Combin. 18 (2011) P189, Thm 1). The step files import modules of the *Left to Solve* repository and do not compile on their own. |
-| `scripts/` | Generation of the single files from `lib/`, the minifier, and `mmn_model.py`, a Python model of the construction used to test statements for small `n` before proving them. |
+| `lib-short/` | The same development after proof shortening: 122 modules, 671 KB as one file (statements of the main theorem unchanged; duplicated lemmas removed, modules merged). Root: `lib-short/O23Final.lean`. |
+| `single-file/oeis-a354568.R2.H1.submitted.lean` | H1 as submitted to *Left to Solve* (pull request 278698): `lib-short/` concatenated and mechanically minimized to 513,897 bytes so that it fits the 512 KiB limit for step files. Not meant to be read. sha256 `2b0bf6a6dca9f25c9b347f932f205510a2a3d0b2bf47ffeafa622165e8ea5622`. |
+| `scripts/` | Generation of the single files from `lib/`, the minifier (`shrink.sh` runs the stages `minify_names.py`, `minify_ws.py`, `minify_indent.py`, `minify_extra.py`; `revert_decls.py` puts back declarations that a stage broke; the alias stage needs a table of Mathlib names that is generated separately and is not included), and `mmn_model.py`, a Python model of the construction used to test statements for small `n` before proving them. |
 
 Module families in `lib/`: `Kneser*` (graph, cycle factor, words), `MMNGlider*` (gliders), `MMNPart*` (partition
 lemma), `N8*`, `MMNFlip*` (flip-vertex lemma), `MMNRules*` (rules α1–α9), `MMNDisj*` (disjointness and

@@ -9,6 +9,7 @@
 #   python3 scripts/make_h1_min.py dev                -> lib_min/H1_min_dev.lean (import Mathlib, ends with
 #                                                       theorem H1_dev)
 #   python3 scripts/make_h1_min.py step               -> oeis-a354568.R2.H1.lean (the step file)
+#   python3 scripts/make_h1_min.py step|dev <dir> <out> -> the same from another module directory (e.g. min/snap/<t>)
 # Full pipeline (each Lean step through ./lko.sh; ~1-2 min each):
 #   ./lko.sh min/Reach.lean   (SHOWALL=1; writes consts.tsv to the scratch path in the file; copy to min/)
 #   python3 min/closure.py min/ lib      -> min/reach.json (roots: kneser_hamiltonian, all @[simp] decls,
@@ -113,20 +114,37 @@ def make_lib(reach_path):
     print('declarations kept', nk, 'removed', nd)
 
 
-def concat(step):
-    order = module_order(MIN)
+def clean(m, text):
+    # comments, blank lines, trailing spaces, #print and example commands; attribute [local simp] -> copies
+    text = strip_comments(text)
+    lines = [l.rstrip() for l in text.split('\n') if l.strip()]
+    lines = drop_commands(lines, lambda l: l.startswith('#') or l.startswith('example'))
+    out, k = [], 0
+    for l in lines:
+        mm = ATTR.match(l)
+        if mm:
+            for nm in mm.group(1).split():
+                k += 1
+                out.append(f'@[local simp] private theorem {m}_ls{k} : type_of% @{nm} := @{nm}')
+            continue
+        out.append(l)
+    return out
+
+
+def concat(step, src=MIN, dst=None):
+    order = module_order(src)
     out = ['import OMAReductions.R_oeis_a354568_R2\n' if step else 'import Mathlib\n']
     for m in order:
-        for l in open(os.path.join(MIN, m + '.lean')).read().split('\n'):
-            if l.startswith('import ') or not l.strip(): continue
+        for l in clean(m, open(os.path.join(src, m + '.lean')).read()):
+            if l.startswith('import '): continue
             out.append(l.replace('"', "'") + '\n')
     if step:
         out.append('theorem OMA.solution : OMA.R_oeis_a354568_R2.H1 :=\n  MMN.Final.kneser_hamiltonian\n')
-        dst = os.path.join(ROOT, 'oeis-a354568.R2.H1.lean')
+        dst = dst or os.path.join(ROOT, 'oeis-a354568.R2.H1.lean')
     else:
         out.append('theorem H1_dev : ∀ n k : ℕ, 1 ≤ k → 2 * k + 3 ≤ n → (KneserFactor.kneser n k).IsHamiltonian :=\n'
                    '  MMN.Final.kneser_hamiltonian\n#print axioms H1_dev\n')
-        dst = os.path.join(MIN, 'H1_min_dev.lean')
+        dst = dst or os.path.join(src, 'H1_min_dev.lean')
     s = ''.join(out)
     open(dst, 'w').write(s)
     print(dst, s.count('\n'), 'lines,', len(s.encode()), 'bytes,', len(order), 'modules')
@@ -134,5 +152,7 @@ def concat(step):
 
 mode = sys.argv[1]
 if mode == 'lib': make_lib(sys.argv[2])
-elif mode == 'dev': concat(False)
-elif mode == 'step': concat(True)
+elif mode in ('dev', 'step'):
+    # optional: <source dir> <output file>
+    concat(mode == 'step', os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else MIN,
+           os.path.abspath(sys.argv[3]) if len(sys.argv) > 3 else None)
