@@ -62,6 +62,14 @@ def main(src, dst, min_len):
         keep = {l.strip() for l in open(kp) if l.strip() and not l.startswith('#')}
     keep |= set(re.findall(r'set_option\s+([\w.]+)', body))
     keep |= {'this', 'OMA', 'solution', 'type_of', 'sorry'}
+    # words in tactic position (line start, after ; <;> · by =>) that are not declared in the file: tactic
+    # names that are neither tokens nor constants (casesm, ...); hypotheses kept by this only cost bytes
+    declared = set(n.split('.')[-1] for n in re.findall(
+        r'^(?:@\[[^\]\n]*\] *)?(?:private |protected |noncomputable )*(?:theorem|lemma|def|abbrev|structure|inductive|instance|class) +([^\s(:{\[]+)',
+        body, re.M))
+    declared |= set(re.findall(r'^\s*\| *([A-Za-z_][\w\']*)', body, re.M)) - set()  # constructors/fields after |
+    tacpos = set(re.findall(r"(?:^[ \t]*|;[ \t]*|<;>[ \t]*|·[ \t]*|\bby[ \t]+|=>[ \t]*)([a-z_][\w'!?]*)", body, re.M))
+    keep |= tacpos - declared
     cnt = collections.Counter()
     spans = list(tokens(body))
     for a, b in spans: cnt[body[a:b]] += 1
@@ -106,4 +114,5 @@ def main(src, dst, min_len):
     print('renamed', len(mp), 'names; bytes', len(s.encode()), '->', len(res.encode()))
 
 
-main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 2)
+if __name__ == '__main__':
+    main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 2)

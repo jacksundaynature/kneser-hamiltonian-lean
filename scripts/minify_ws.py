@@ -81,7 +81,9 @@ def main(src, dst):
                 rs = tail[e:e + 8].split(' ')[0]
                 if left and right and merges(ls, rs):
                     pass
-                elif left and right and (is_id(left) or left in ')]}⟩') and right not in AFTER_TERM:
+                elif '·' in (left, right) and not (left == '·' and ''.join(res).strip() == '·'):
+                    pass  # `(f · b)`: a term cdot keeps its spaces; only a bullet `· tac` at line start loses it
+                elif left and right and (is_id(left) or left in ')]}⟩›⌋⌉') and right not in AFTER_TERM:
                     pass  # an application argument needs whitespace before it
                 elif not right:
                     keep = 0
@@ -102,4 +104,5 @@ def main(src, dst):
     print('removed', removed, 'bytes ->', len(s.encode()))
 
 
-main(sys.argv[1], sys.argv[2])
+if __name__ == '__main__':
+    main(sys.argv[1], sys.argv[2])
