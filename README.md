@@ -1,5 +1,7 @@
 # Kneser graphs are Hamiltonian for n ≥ 2k + 3: a Lean 4 formalization
 
+**Readable report, evidence ledger and citation information:** <https://jacksundaynature.github.io/kneser/>
+
 A Lean 4 / Mathlib formalization of the main case of the theorem of Merino, Mütze and Namrata:
 
 ```lean
